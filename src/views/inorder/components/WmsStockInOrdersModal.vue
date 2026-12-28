@@ -1,24 +1,24 @@
 <template>
   <BasicModal v-bind="$attrs" @register="registerModal" destroyOnClose :title="title" :width="896" @ok="handleSubmit">
-      <BasicForm @register="registerForm" ref="formRef" name="WmsStockInOrdersForm" />
-      <!-- 子表单区域 -->
-      <a-tabs v-model:activeKey="activeKey" animated @change="handleChangeTabs">
-        <a-tab-pane tab="入库单明细" key="wmsStockInOrderItems" :forceRender="true">
-          <JVxeTable
-            keep-source
-            resizable
-            ref="wmsStockInOrderItems"
-            :loading="wmsStockInOrderItemsTable.loading"
-            :columns="wmsStockInOrderItemsTable.columns"
-            :dataSource="wmsStockInOrderItemsTable.dataSource"
-            :height="340"
-            :disabled="formDisabled"
-            :rowNumber="true"
-            :rowSelection="true"
-            :toolbar="true"
-            />
-        </a-tab-pane>
-      </a-tabs>
+    <BasicForm @register="registerForm" ref="formRef" name="WmsStockInOrdersForm"/>
+    <!-- 子表单区域 -->
+    <a-tabs v-model:activeKey="activeKey" animated @change="handleChangeTabs">
+      <a-tab-pane tab="入库单明细" key="wmsStockInOrderItems" :forceRender="true">
+        <JVxeTable
+          keep-source
+          resizable
+          ref="wmsStockInOrderItems"
+          :loading="wmsStockInOrderItemsTable.loading"
+          :columns="wmsStockInOrderItemsTable.columns"
+          :dataSource="wmsStockInOrderItemsTable.dataSource"
+          :height="340"
+          :rowNumber="true"
+          :rowSelection="true"
+          :disabled="formDisabled"
+          :toolbar="true"
+          />
+      </a-tab-pane>
+    </a-tabs>
   </BasicModal>
 </template>
 
@@ -28,18 +28,14 @@
     import {BasicForm, useForm} from '/@/components/Form/index';
     import { JVxeTable } from '/@/components/jeecg/JVxeTable'
     import { useJvxeMethod } from '/@/hooks/system/useJvxeMethods.ts'
-    import {
-      createWmsStockInOrderItemsJVxeColumns,
-      formSchema,
-      // wmsStockInOrderItemsJVxeColumns
-    } from '../WmsStockInOrders.data';
-    import {saveOrUpdate,queryWmsStockInOrderItems} from '../WmsStockInOrders.api';
+    import {formSchema, createWmsStockInOrderItemsJVxeColumns} from '../WmsStockInOrders.data';
+    import {saveOrUpdate, queryWmsStockInOrderItems} from '../WmsStockInOrders.api';
     import { VALIDATE_FAILED } from '/@/utils/common/vxeUtils'
+
 
     // Emits声明
     const emit = defineEmits(['register','success']);
     const isUpdate = ref(true);
-    const ownerId = ref('');
     const formDisabled = ref(false);
     const refKeys = ref(['wmsStockInOrderItems', ]);
     const activeKey = ref('wmsStockInOrderItems');
@@ -47,19 +43,43 @@
     const tableRefs = {wmsStockInOrderItems, };
 
 
+    // 响应式的弹窗过滤参数，当货主变化时动态更新
+    const productPopupParams = reactive<{ ownerId?: string }>({});
+
+    // 本地拷贝 formSchema，给货主字段注入 onChange 回调
+    const localFormSchema = formSchema.map(s => {
+      if (s.field === 'ownerId') {
+        return {
+          ...s,
+          componentProps: {
+            ...(s.componentProps as any),
+            onChange: (value: string) => {
+              if (value) {
+                productPopupParams.ownerId = value;
+              } else {
+                delete productPopupParams.ownerId;
+              }
+            },
+          },
+        };
+      }
+      return s;
+    });
+
     //表单配置
-    const [registerForm, {setProps,resetFields, setFieldsValue,getFieldsValue,validate}] = useForm({
-        schemas: formSchema,
+    const [registerForm, {setProps,resetFields, setFieldsValue,validate}] = useForm({
+        schemas: localFormSchema,
         showActionButtonGroup: false,
-        baseColProps: {span: 12},
+        baseColProps: {span: 12}
     });
 
     const wmsStockInOrderItemsTable = reactive({
       loading: false,
       dataSource: [],
-      columns:createWmsStockInOrderItemsJVxeColumns(getFieldsValue)
+      columns: createWmsStockInOrderItemsJVxeColumns(productPopupParams),
     })
-     //表单赋值
+
+    //表单赋值
     const [registerModal, {setModalProps, closeModal}] = useModalInner(async (data) => {
         //重置表单
         await reset();
@@ -71,23 +91,19 @@
             await setFieldsValue({
                 ...data.record,
             });
-          //   //如果货主已填写则赋值给wmsStockInOrderItemsTable的params({owner_id:xx}),实现弹窗查询商品传入货主参数
-          // alert(data?.record?.ownerId)
-          //   if(data?.record?.ownerId){
-          //     wmsStockInOrderItemsTable.columns.forEach((item)=>{
-          //       if(item.key === 'productId'){
-          //         item.params = {owner_id:data?.record?.ownerId}
-          //       }
-          //     })
-          //   }
-          //   console.log('wmsStockInOrderItemsTable',wmsStockInOrderItemsTable)
-             requestSubTableData(queryWmsStockInOrderItems, {id:data?.record?.id}, wmsStockInOrderItemsTable)
+          // 编辑时：将已保存的 ownerId 同步到弹窗过滤参数
+          if (data.record?.ownerId) {
+            productPopupParams.ownerId = data.record.ownerId;
+          }
+          requestSubTableData(queryWmsStockInOrderItems, {id: data?.record?.id}, wmsStockInOrderItemsTable)
+
         }
         // 隐藏底部时禁用整个表单
        setProps({ disabled: !data?.showFooter })
     });
     //方法配置
     const [handleChangeTabs,handleSubmit,requestSubTableData,formRef] = useJvxeMethod(requestAddOrEdit,classifyIntoFormData,tableRefs,activeKey,refKeys);
+
     //设置标题
     const title = computed(() => (!unref(isUpdate) ? '新增' : !unref(formDisabled) ? '编辑' : '详情'));
 

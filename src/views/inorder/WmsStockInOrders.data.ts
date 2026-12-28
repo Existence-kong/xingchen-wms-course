@@ -4,11 +4,10 @@ import { rules} from '/@/utils/helper/validator';
 import { render } from '/@/utils/common/renderUtils';
 import {JVxeTypes,JVxeColumn} from '/@/components/jeecg/JVxeTable/types'
 import { getWeekMonthQuarterYear } from '/@/utils';
-import {computed, h} from "vue";
-import {Input} from "ant-design-vue";
-import {list} from "@/views/warehouse/WmsWarehouses.api";
+import {h} from "vue";
 import {defHttp} from "@/utils/http/axios";
-import {getTenantId, getToken} from '/@/utils/auth';
+import {getTenantId} from '/@/utils/auth';
+
 //列表数据
 export const columns: BasicColumn[] = [
    {
@@ -27,23 +26,9 @@ export const columns: BasicColumn[] = [
     dataIndex: 'sourceNumber'
    },
    {
-    title: '货主',
+    title: '货主id',
     align:"center",
-    dataIndex: 'ownerName'
-   },
-  //仓库
-   {
-     title: '仓库',
-     align:"center",
-     dataIndex: 'warehouseName',
-   },
-  //仓库
-   {
-     title: '仓库id',
-     align:"center",
-     dataIndex: 'warehouseId',
-     //不显示
-     ifShow: false,
+    dataIndex: 'ownerId'
    },
    {
     title: '预计到货时间',
@@ -55,13 +40,13 @@ export const columns: BasicColumn[] = [
     align:"center",
     dataIndex: 'status_dictText'
    },
-   // {
-   //  title: '备注',
-   //  align:"center",
-   //  dataIndex: 'remarks'
-   // },
    {
-    title: '预期总数量',
+    title: '备注',
+    align:"center",
+    dataIndex: 'remarks'
+   },
+   {
+    title: '预期总数量(冗余字段)',
     align:"center",
     dataIndex: 'totalExpectedQuantity'
    },
@@ -76,9 +61,14 @@ export const columns: BasicColumn[] = [
     dataIndex: 'totalShelvedQuantity'
    },
    {
-    title: '不良品总数量',
+    title: '不良品总数量(冗余字段)',
     align:"center",
     dataIndex: 'totalDefectiveQuantity'
+   },
+   {
+    title: '仓库',
+    align:"center",
+    dataIndex: 'warehouseId'
    },
 ];
 export const userlist = (params) =>{
@@ -106,51 +96,9 @@ export const receiveTaskAdd: FormSchema[] = [
       ];
     },
   },
-//   {
-//     label: '执行人',
-//     field: 'operator',
-//     component: 'JSearchSelect',
-//     componentProps: {
-//       dict: "sys_user,realname,id",
-//       //是否为搜索模式
-//       showSearch: true,
-//       //是否禁用
-//       disabled: false
-//     },
-//     dynamicRules: ({model,schema}) => {
-//       return [
-//         { required: true, message: '请选择收货任务的执行人!'},
-//       ];
-//     },
-//   },
 ]
 //查询数据
 export const searchFormSchema: FormSchema[] = [
-  {
-    label: '入库单号',
-    field: 'orderNumber',
-    component: 'Input',
-  },
-  {
-    label: '入库类型',
-    field: 'orderType',
-    component: 'JDictSelectTag',
-    componentProps:{
-      dictCode:"asn_type"
-    },
-  },
-  {
-    label: '货主',
-    field: 'ownerId',
-    component: 'JSearchSelect',
-    componentProps: {
-      dict: "wms_cargo_owners,owner_name,id",
-      //是否为搜索模式
-      showSearch: true,
-      //是否禁用
-      disabled: false
-    },
-  }
 ];
 //表单数据
 export const formSchema: FormSchema[] = [
@@ -158,10 +106,7 @@ export const formSchema: FormSchema[] = [
     label: '入库单号',
     field: 'orderNumber',
     component: 'Input',
-    //不可操作
-    componentProps: {
-      disabled: true
-    }
+    dynamicDisabled: true
   },
   {
     label: '入库类型',
@@ -176,43 +121,17 @@ export const formSchema: FormSchema[] = [
     field: 'sourceNumber',
     component: 'Input',
   },
-/*  {
-    label: '货主id',
-    field: 'ownerId',
-    component: 'Input',
-  },*/
+  // {
+  //   label: '货主id',
+  //   field: 'ownerId',
+  //   component: 'Input',
+  // },
   {
     label: '货主',
     field: 'ownerId',
     component: 'JSearchSelect',
-    dynamicRules: ({model,schema}) => {
-      return [
-        { required: true, message: '请输入货主!'},
-      ];
-    },
     componentProps: {
-      dict: "wms_cargo_owners,owner_name,id",
-      //是否为搜索模式
-      showSearch: true,
-      onChange: (e: any) => {
-      },
-      disabled: true
-    },
-  },
-  {
-    label: '仓库',
-    field: 'warehouseId',
-    component: 'ApiSelect',
-    componentProps: {
-      api: list,
-      resultField: 'records',
-      labelField: 'warehouseName',
-      valueField: 'id',
-    },
-    dynamicRules: ({model,schema}) => {
-      return [
-        { required: true, message: '请输入货主!'},
-      ];
+      dict: 'wms_cargo_owners,owner_name,id',
     },
   },
   {
@@ -229,8 +148,7 @@ export const formSchema: FormSchema[] = [
     field: 'status',
     component: 'JDictSelectTag',
     componentProps:{
-        dictCode:"asn_status",
-        disabled: true
+        dictCode:"asn_status"
      },
   },
   {
@@ -238,121 +156,51 @@ export const formSchema: FormSchema[] = [
     field: 'remarks',
     component: 'Input',
   },
-	{
-	  label: '',
-	  field: 'id',
-	  component: 'Input',
-	  show: false
-	},
-];
-//表单数据
-export const formAddSchema: FormSchema[] = [
   {
-    label: '入库单号',
-    field: 'orderNumber',
-    component: 'Input',
-    //不可操作
-    componentProps: {
-      disabled: true
-    }
+    label: '预期总数量(冗余字段)',
+    field: 'totalExpectedQuantity',
+    component: 'InputNumber',
+    dynamicDisabled:true
   },
   {
-    label: '入库类型',
-    field: 'orderType',
-    component: 'JDictSelectTag',
-    componentProps:{
-        dictCode:"asn_type"
-     },
+    label: '实际收货总量',
+    field: 'totalReceivedQuantity',
+    component: 'InputNumber',
+    dynamicDisabled:true
   },
   {
-    label: '来源单号',
-    field: 'sourceNumber',
-    component: 'Input',
+    label: '已上架总量',
+    field: 'totalShelvedQuantity',
+    component: 'InputNumber',
+    dynamicDisabled:true
   },
   {
-    label: '货主',
-    field: 'ownerId',
-    component: 'JSearchSelect',
-    dynamicRules: ({model,schema}) => {
-      return [
-        { required: true, message: '请输入货主!'},
-      ];
-    },
-    componentProps: {
-      dict: "wms_cargo_owners,owner_name,id",
-      //是否为搜索模式
-      showSearch: true,
-      onChange: (e: any) => {
-      },
-    },
+    label: '不良品总数量(冗余字段)',
+    field: 'totalDefectiveQuantity',
+    component: 'InputNumber',
+    dynamicDisabled:true
   },
+  // {
+  //   label: '仓库',
+  //   field: 'warehouseId',
+  //   component: 'Input',
+  //   dynamicRules: ({model,schema}) => {
+  //         return [
+  //                { required: true, message: '请输入仓库!'},
+  //         ];
+  //    },
+  // },
   {
     label: '仓库',
     field: 'warehouseId',
-    component: 'ApiSelect',
+    component: 'JSearchSelect',
     componentProps: {
-      api: list,
-      resultField: 'records',
-      labelField: 'warehouseName',
-      valueField: 'id',
+      dict: "wms_warehouses,warehouse_name,id",
     },
     dynamicRules: ({model,schema}) => {
       return [
-        { required: true, message: '请输入货主!'},
+        { required: true, message: '请选择仓库!'},
       ];
-    },
-  },
-  {
-    label: '预计到货时间',
-    field: 'expectedArrivalTime',
-    component: 'DatePicker',
-    componentProps: {
-       showTime:true,
-       valueFormat: 'YYYY-MM-DD HH:mm:ss'
-     },
-  },
-  {
-    label: '状态',
-    field: 'status',
-    component: 'JDictSelectTag',
-    componentProps:{
-        dictCode:"asn_status",
-        disabled: true
-     },
-    //默认
-    defaultValue: 'INITIAL',
-  },
-  {
-    label: '备注',
-    field: 'remarks',
-    component: 'Input',
-  },
-	{
-	  label: '',
-	  field: 'id',
-	  component: 'Input',
-	  show: false
-	},
-];
-//审核表单数据
-export const auditFormSchema: FormSchema[] = [
-
-  {
-    label: '审核状态',
-    field: 'status',
-    //包括审核通过和不通过
-    component: 'RadioGroup',
-    componentProps: {
-      options: [
-        {
-          label: '审核通过',
-          value: 'APPROVED',
-        },
-        {
-          label: '不通过',
-          value: 'REJECTED',
-        },
-      ],
     },
   },
 	// TODO 主键隐藏字段，目前写死为ID
@@ -364,50 +212,19 @@ export const auditFormSchema: FormSchema[] = [
 	},
 ];
 //子表单数据
-//子表列表数据
+//子表表格配置
 export const wmsStockInOrderItemsColumns: BasicColumn[] = [
-   {
-    title: '入库单id',
-    align:"center",
-    dataIndex: 'orderId'
-   },
-   {
-    title: '商品id',
-    align:"center",
-    dataIndex: 'productId'
-   },
-   {
-    title: '采购数量',
-    align:"center",
-    dataIndex: 'expectedQuantity'
-   },
-   {
-    title: '实际收货数量',
-    align:"center",
-    dataIndex: 'receivedQuantity'
-   },
-   {
-    title: '上架数量',
-    align:"center",
-    dataIndex: 'shelvedQuantity'
-   },
-   {
-    title: '不良品数量',
-    align:"center",
-    dataIndex: 'defectiveQuantity'
-   },
-   {
-    title: '备注',
-    align:"center",
-    dataIndex: 'remarks'
-   },
-   {
-    title: '状态',
-    align:"center",
-    dataIndex: 'status'
-   },
+  { title: '入库单id', align: "center", dataIndex: 'orderId' },
+  { title: '商品id', align: "center", dataIndex: 'productId' },
+  { title: '采购数量', align: "center", dataIndex: 'expectedQuantity' },
+  { title: '实际收货数量', align: "center", dataIndex: 'receivedQuantity' },
+  { title: '上架数量', align: "center", dataIndex: 'shelvedQuantity' },
+  { title: '不良品数量', align: "center", dataIndex: 'defectiveQuantity' },
+  { title: '备注', align: "center", dataIndex: 'remarks' },
+  { title: '状态', align: "center", dataIndex: 'status' },
 ];
-export function createWmsStockInOrderItemsJVxeColumns(getFieldsValue) {
+
+export function createWmsStockInOrderItemsJVxeColumns(productPopupParams) {
   return [
     {
       title: '商品',
@@ -415,180 +232,46 @@ export function createWmsStockInOrderItemsJVxeColumns(getFieldsValue) {
       type: JVxeTypes.popup,
       width: "200px",
       popupCode: 'wms_products',
-      params: computed(() => {
-        if(getFieldsValue() != undefined){
-          return ({ ownerId:getFieldsValue().ownerId});
-        }
-        }),
+      params: productPopupParams,
       fieldConfig: [
         { source: 'id', target: 'productId' },
         { source: 'product_name', target: 'productName' },
       ],
     },
     {
-      title: '商品名称',
-      key: 'productName',
-      type: JVxeTypes.input,
-      width:"200px",
-      placeholder: '请输入${title}',
-      defaultValue:'',
-      disabled:true,
+      title: '商品名称', key: 'productName', type: JVxeTypes.input,
+      width: "200px", placeholder: '请输入${title}', defaultValue: '', disabled: true,
     },
     {
-      title: '采购数量',
-      key: 'expectedQuantity',
-      type: JVxeTypes.inputNumber,
-      width:"200px",
-      placeholder: '请输入${title}',
-      defaultValue:'',
+      title: '采购数量', key: 'expectedQuantity', type: JVxeTypes.inputNumber,
+      width: "200px", placeholder: '请输入${title}', defaultValue: '',
     },
     {
-      title: '备注',
-      key: 'remarks',
-      type: JVxeTypes.input,
-      width:"200px",
-      placeholder: '请输入${title}',
-      defaultValue:'',
+      title: '备注', key: 'remarks', type: JVxeTypes.input,
+      width: "200px", placeholder: '请输入${title}', defaultValue: '',
     },
     {
-      title: '状态',
-      key: 'status',
-      type: JVxeTypes.select,
-      dictCode: 'asn_item_status',
-      width:"200px",
-      placeholder: '请输入${title}',
-      defaultValue:'',
-      disabled: true
+      title: '状态', key: 'status', type: JVxeTypes.select,
+      dictCode: 'asn_item_status', width: "200px",
+      placeholder: '请输入${title}', defaultValue: '', disabled: true,
     },
     {
-      title: '实际收货数量',
-      key: 'receivedQuantity',
-      type: JVxeTypes.inputNumber,
-      width:"200px",
-      placeholder: '请输入${title}',
-      defaultValue:'',
-      //不可操作
-      disabled: true
+      title: '实际收货数量', key: 'receivedQuantity', type: JVxeTypes.inputNumber,
+      width: "200px", placeholder: '请输入${title}', defaultValue: '', disabled: true,
     },
     {
-      title: '上架数量',
-      key: 'shelvedQuantity',
-      type: JVxeTypes.inputNumber,
-      width:"200px",
-      placeholder: '请输入${title}',
-      defaultValue:'',
-      disabled: true
+      title: '上架数量', key: 'shelvedQuantity', type: JVxeTypes.inputNumber,
+      width: "200px", placeholder: '请输入${title}', defaultValue: '', disabled: true,
     },
     {
-      title: '不良品数量',
-      key: 'defectiveQuantity',
-      type: JVxeTypes.inputNumber,
-      width:"200px",
-      placeholder: '请输入${title}',
-      defaultValue:'',
-      disabled: true
+      title: '不良品数量', key: 'defectiveQuantity', type: JVxeTypes.inputNumber,
+      width: "200px", placeholder: '请输入${title}', defaultValue: '', disabled: true,
     },
-
-    // 其他列...
   ] as JVxeColumn[];
 }
-// //子表表格配置
-// export const wmsStockInOrderItemsJVxeColumns: JVxeColumn[] = [
-//     // {
-//     //   title: '入库单id',
-//     //   key: 'orderId',
-//     //   type: JVxeTypes.input,
-//     //   width:"200px",
-//     //   placeholder: '请输入${title}',
-//     //   defaultValue:'',
-//     // },
-//     // {
-//     //   title: '商品id',
-//     //   key: 'productId',
-//     //   type: JVxeTypes.input,
-//     //   width:"200px",
-//     //   placeholder: '请输入${title}',
-//     //   defaultValue:'',
-//     // },
-//   {
-//     title: '商品',
-//     key: 'productId',
-//     type: JVxeTypes.popup,
-//     width: "200px",
-//     popupCode: 'wms_products',
-//     // params: {ownerId:'1911408773194924033'},
-//     fieldConfig: [
-//       { source: 'id', target: 'productId' },
-//       { source: 'product_name', target: 'productName' },
-//     ],
-//   },
-//   {
-//     title: '商品名称',
-//     key: 'productName',
-//     type: JVxeTypes.input,
-//     width:"200px",
-//     placeholder: '请输入${title}',
-//     defaultValue:'',
-//     disabled:true,
-//   },
-//     {
-//       title: '采购数量',
-//       key: 'expectedQuantity',
-//       type: JVxeTypes.inputNumber,
-//       width:"200px",
-//       placeholder: '请输入${title}',
-//       defaultValue:'',
-//     },
-//     {
-//       title: '实际收货数量',
-//       key: 'receivedQuantity',
-//       type: JVxeTypes.inputNumber,
-//       width:"200px",
-//       placeholder: '请输入${title}',
-//       defaultValue:'',
-//     },
-//     {
-//       title: '上架数量',
-//       key: 'shelvedQuantity',
-//       type: JVxeTypes.inputNumber,
-//       width:"200px",
-//       placeholder: '请输入${title}',
-//       defaultValue:'',
-//     },
-//     {
-//       title: '不良品数量',
-//       key: 'defectiveQuantity',
-//       type: JVxeTypes.inputNumber,
-//       width:"200px",
-//       placeholder: '请输入${title}',
-//       defaultValue:'',
-//     },
-//     {
-//       title: '备注',
-//       key: 'remarks',
-//       type: JVxeTypes.input,
-//       width:"200px",
-//       placeholder: '请输入${title}',
-//       defaultValue:'',
-//     },
-//     {
-//       title: '状态',
-//       key: 'status',
-//       type: JVxeTypes.select,
-//       dictCode: 'asn_item_status',
-//       width:"200px",
-//       placeholder: '请输入${title}',
-//       defaultValue:'',
-//     },
-//     // {
-//     //   title: '状态',
-//     //   key: 'status',
-//     //   type: JVxeTypes.input,
-//     //   width:"200px",
-//     //   placeholder: '请输入${title}',
-//     //   defaultValue:'',
-//     // },
-//   ]
+
+
+
 
 // 高级查询数据
 export const superQuerySchema = {
@@ -603,6 +286,7 @@ export const superQuerySchema = {
   totalReceivedQuantity: {title: '实际收货总量',order: 8,view: 'number', type: 'number',},
   totalShelvedQuantity: {title: '已上架总量',order: 9,view: 'number', type: 'number',},
   totalDefectiveQuantity: {title: '不良品总数量(冗余字段)',order: 10,view: 'number', type: 'number',},
+  warehouseId: {title: '仓库',order: 11,view: 'text', type: 'string',},
   //子表高级查询
   wmsStockInOrderItems: {
     title: '入库单明细',
@@ -625,6 +309,6 @@ export const superQuerySchema = {
 * @param param
 */
 export function getBpmFormSchema(_formData): FormSchema[]{
-  // 默认和原始表单保持一致 如果流程中配置了权限数据，这里需要单独处理formSchema
+// 默认和原始表单保持一致 如果流程中配置了权限数据，这里需要单独处理formSchema
   return formSchema;
 }
