@@ -43,7 +43,7 @@
   import { useListPage } from '/@/hooks/system/useListPage'
   import WmsWarehousesModal from './components/WmsWarehousesModal.vue'
   import {columns, searchFormSchema, superQuerySchema} from './WmsWarehouses.data';
-  import {list, deleteOne, batchDelete, getImportUrl,getExportUrl} from './WmsWarehouses.api';
+  import {list, deleteOne, batchDelete, getImportUrl, getExportUrl, enable, disable} from './WmsWarehouses.api';
   import { downloadFile } from '/@/utils/common/renderUtils';
   import { useUserStore } from '/@/store/modules/user';
   const queryParam = reactive<any>({});
@@ -69,7 +69,7 @@
               ],
             },
            actionColumn: {
-               width: 120,
+               width: 180,
                fixed:'right'
             },
             beforeFetch: (params) => {
@@ -121,6 +121,18 @@
      });
    }
    /**
+    * 启用事件
+    */
+  function handleEnable(record: Recordable) {
+     enable({ id: record.id }, handleSuccess);
+   }
+   /**
+    * 禁用事件
+    */
+  function handleDisable(record: Recordable) {
+     disable({ id: record.id }, handleSuccess);
+   }
+   /**
     * 详情
    */
   function handleDetail(record: Recordable) {
@@ -156,6 +168,16 @@
          {
            label: '编辑',
            onClick: handleEdit.bind(null, record),
+           auth: 'warehouse:wms_warehouses:edit'
+         },
+         {
+           label: '启用',
+           onClick: handleEnable.bind(null, record),
+           auth: 'warehouse:wms_warehouses:edit'
+         },
+         {
+           label: '禁用',
+           onClick: handleDisable.bind(null, record),
            auth: 'warehouse:wms_warehouses:edit'
          }
        ]
